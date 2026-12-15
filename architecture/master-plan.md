@@ -1,5 +1,7 @@
 # DataBridge — Open-Source Project Master Plan
 
+> Architecture update (2026-12-15): [ADR-011 and hybrid execution](hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+
 **Document v1.0 · Initial software v0.1.0 · Target v1.0.0 · 25 November 2026**
 
 *Connect. Transform. Deliver.*
@@ -301,7 +303,7 @@ Proposed, not measured: lightweight CLI startup under 2 seconds; 1 million repre
 
 ### 14. Architecture
 
-Modular monolith with plugin-oriented interfaces and layered responsibilities. Single Python package initially, avoiding microservices complexity.
+Modular monolith with plugin-oriented interfaces and layered responsibilities. Python package with an embedded C++20 execution layer; no microservices initially.
 
 ![System Architecture](diagrams/system-architecture.svg)
 
@@ -329,7 +331,7 @@ Core must not import Typer or Streamlit. Interfaces separate engine from native 
 
 ### 19. Languages
 
-Python 3.12 primary; SQL queries and transforms; YAML, TOML and JSON configuration/data; shell automation. No custom Rust, C++, Go, Java or JavaScript initially.
+Python 3.12 control plane and C++20 execution plane; SQL, YAML, TOML and JSON as appropriate. Reuse existing native libraries rather than implement general-purpose compute algorithms.
 
 ### 20. Frameworks
 
@@ -337,11 +339,11 @@ Pydantic typed validation; Typer CLI; Streamlit native console; SQLAlchemy relat
 
 ### 21. Processing technologies
 
-Polars primary transformations and lazy/streaming operations; PyArrow columnar interchange and Parquet; DuckDB embedded SQL analytics; Pandas optional compatibility.
+Arrow C++ Compute and Acero are the target primary native backend; PyArrow provides interchange and reference operations. Polars is selective, DuckDB optional for analytical SQL, Pandas optional for compatibility.
 
 ### 22. Native engines
 
-Python orchestrates optimized native libraries; actual performance depends on workload and memory.
+Python orchestrates C++ execution via planned pybind11 and Arrow C Data/Stream interfaces. Actual performance depends on workload, memory and measured overhead.
 
 ![Native Processing](diagrams/native-processing.svg)
 
@@ -351,13 +353,13 @@ Python orchestrates optimized native libraries; actual performance depends on wo
 | --- | --- |
 | Configuration | YAML, Pydantic, PyYAML |
 | Interfaces | Typer, Streamlit |
-| Processing | Polars, PyArrow, DuckDB, optional Pandas |
+| Processing | Arrow C++ / Acero, PyArrow; selective Polars; optional DuckDB and Pandas |
 | Database | SQLAlchemy, SQLite metadata |
 | Files / HTTP | OpenPyXL, HTTPX |
 | Secrets | python-dotenv, optional OS keyring |
 | Scheduling / retries | APScheduler, Tenacity (proposed) |
 | Standard library | logging, importlib.metadata, pathlib, uuid |
-| Packaging | uv, uv_build, uv.lock |
+| Packaging | uv, Hatchling (current), uv.lock; scikit-build-core (planned native packaging) |
 | Testing | Pytest, pytest-cov, Testcontainers |
 | Quality | Ruff, mypy, pre-commit |
 
@@ -367,7 +369,7 @@ Python orchestrates optimized native libraries; actual performance depends on wo
 | Version control / CI | Git, GitHub, GitHub Actions |
 | Deployment | Docker, Compose, PyPI, GHCR |
 | Security | Dependabot, CodeQL, pip-audit |
-| License | Apache 2.0 proposed |
+| License | Apache-2.0 (engine repository license) |
 
 <a id="part-06"></a>
 
@@ -824,10 +826,10 @@ docs/connectors/, transformations/, destinations/
 
 | Area | Specification |
 | --- | --- |
-| ADR-001 | Python |
+| ADR-001 | Python control plane (amended by ADR-011) |
 | ADR-002 | Modular monolith |
 | ADR-003 | Arrow interchange |
-| ADR-004 | Polars |
+| ADR-004 | Selective Polars backend (amended by ADR-011) |
 | ADR-005 | YAML |
 | ADR-006 | Plugin architecture |
 | ADR-007 | SQLite metadata |
@@ -837,6 +839,7 @@ docs/connectors/, transformations/, destinations/
 | --- | --- |
 | ADR-009 | uv |
 | ADR-010 | Secure defaults |
+| ADR-011 | Hybrid Python/C++ execution; reuse Arrow Compute and Acero |
 
 <a id="part-14"></a>
 
@@ -948,10 +951,10 @@ Independent development only. Do not copy employer-owned code, data, internal qu
 
 | Area | Specification |
 | --- | --- |
-| v0.1.0 | Core: package, YAML, CLI, SQLite/PostgreSQL/MySQL/ClickHouse, batch extraction, CSV/Excel, basic validation and tests |
-| v0.2.0 | Polars, file sources, multiple datasets, joins, cleaning, schema and uniqueness, reports, SDK |
+| v0.1.0 | Native foundation, complete SQLite-to-CSV pipeline, basic quality, tests and initial Streamlit console |
+| v0.2.0 | Acero processing, PostgreSQL/MySQL/ClickHouse, file sources, joins, cleaning, quality and SDK |
 | v0.3.0 | Parquet/JSON, DuckDB, incremental, discovery, checkpoints, initial database destinations |
-| v0.4.0 | Streamlit console, connections, explorer, pipelines, history, metadata, quality visualization |
+| v0.4.0 | Expand Streamlit console, connections, explorer, pipelines, history, metadata, quality visualization |
 | v0.5.0 | Additional databases/warehouses, REST, S3/Azure/GCS and writes |
 | v0.6.0 | Scheduling, retries, locking, cancellation, recovery, dependencies, monitoring |
 | v0.7.0 | Public connector and transformation plugins, custom rules, contributor tooling |
@@ -1050,7 +1053,7 @@ Verified from terminal: Fedora/Zsh, Git main, Python 3.12.16, uv, 38 directories
 
 ### 78. Excluded initially
 
-Spark, Kafka, Kubernetes, microservices, custom database or Rust/C++ engine, React/Angular, distributed worker clusters, full CDC, machine learning platform, BI visualization platform and commercial managed services. Existing engines and native Streamlit meet initial needs.
+Spark, Kafka, Kubernetes, microservices, custom database or general-purpose compute engine, React/Angular, distributed worker clusters, full CDC, machine learning platform, BI visualization platform and commercial managed services. Existing engines and native Streamlit meet initial needs.
 
 ### 79. Definition of done
 
@@ -1064,21 +1067,21 @@ Typed, documented, tested and reviewed against requirements; supported environme
 
 | Area | Specification |
 | --- | --- |
-| Language | Python 3.12 |
+| Language | Python 3.12 and C++20 |
 | Architecture | Modular monolith, plugin interfaces |
 | Processing | Batch-first ETL / selected ELT |
-| Engine | Polars, Arrow, DuckDB |
+| Engine | Arrow Compute / Acero; selective Polars; optional DuckDB |
 | Database | SQLAlchemy + native drivers |
 | Configuration | YAML + Pydantic |
 | Interfaces | Typer CLI, Streamlit console, Python SDK |
 | Metadata | SQLite |
 | Scheduling | APScheduler proposed |
-| Packaging | uv, uv_build |
+| Packaging | uv, Hatchling (current); scikit-build-core (planned) |
 | Quality | Pytest, Ruff, mypy |
 | CI/CD | GitHub Actions |
 | Deployment | Python package and Docker |
 | Docs | MkDocs Material |
-| License | Apache 2.0 proposed |
+| License | Apache-2.0 (engine repository license) |
 | Releases | v0.1.0 to v1.0.0 |
 
 ### 81. Final workflow
@@ -1087,7 +1090,7 @@ Typed, documented, tested and reviewed against requirements; supported environme
 
 ### 82. Official project description
 
-DataBridge is an open-source, cloud-agnostic data integration and engineering platform designed to simplify movement, transformation, validation and delivery across heterogeneous systems. Built with Python and optimized columnar technologies, it provides a modular configuration-driven architecture for reliable reusable pipelines. It aims to support databases, warehouses, APIs, files and object storage through standardized connectors. It combines extraction, transformation, quality, destination management, monitoring and automation in a unified self-hosted environment. It is designed for engineers, analysts, developers and organizations seeking lightweight, transparent, vendor-independent operations. Local or self-managed deployment with CLI, SDK and graphical console. Mission: make reliable data engineering accessible, extensible and independent of proprietary infrastructure.
+DataBridge is an open-source, cloud-agnostic data integration and engineering platform designed to simplify movement, transformation, validation and delivery across heterogeneous systems. Built with Python, C++20 and established columnar technologies, it provides a modular configuration-driven architecture for reliable reusable pipelines. It aims to support databases, warehouses, APIs, files and object storage through standardized connectors. It combines extraction, transformation, quality, destination management, monitoring and automation in a unified self-hosted environment. It is designed for engineers, analysts, developers and organizations seeking lightweight, transparent, vendor-independent operations. Local or self-managed deployment with CLI, SDK and graphical console. Mission: make reliable data engineering accessible, extensible and independent of proprietary infrastructure.
 
 ### 83. Decisions and outstanding items
 

@@ -1,5 +1,7 @@
 # Risks and project boundaries
 
+> Architecture update (2026-12-15): [ADR-011 and hybrid execution](../architecture/hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+
 [Documentation home](../README.md) · [Complete master plan](../architecture/master-plan.md)
 
 > Design specification — proposed capabilities unless explicitly marked verified.
@@ -25,7 +27,7 @@
 
 ### 78. Excluded initially
 
-Spark, Kafka, Kubernetes, microservices, custom database or Rust/C++ engine, React/Angular, distributed worker clusters, full CDC, machine learning platform, BI visualization platform and commercial managed services. Existing engines and native Streamlit meet initial needs.
+Spark, Kafka, Kubernetes, microservices, custom database or general-purpose compute engine, React/Angular, distributed worker clusters, full CDC, machine learning platform, BI visualization platform and commercial managed services. Existing engines and native Streamlit meet initial needs.
 
 ### 79. Definition of done
 

@@ -55,6 +55,7 @@ nav:
   - Requirements: requirements/srs.md
   - Architecture:
       - System design: architecture/system-design.md
+      - Hybrid execution architecture: architecture/hybrid-execution.md
       - Technology stack: architecture/technology-stack.md
       - Connectors: architecture/connectors.md
       - Data processing: architecture/data-processing.md

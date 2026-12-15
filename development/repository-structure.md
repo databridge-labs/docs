@@ -1,5 +1,7 @@
 # Repository architecture
 
+> Architecture update (2026-12-15): [ADR-011 and hybrid execution](../architecture/hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+
 [Documentation home](../README.md) · [Complete master plan](../architecture/master-plan.md)
 
 > Design specification — proposed capabilities unless explicitly marked verified.
@@ -58,10 +60,10 @@ docs/connectors/, transformations/, destinations/
 
 | Area | Specification |
 | --- | --- |
-| ADR-001 | Python |
+| ADR-001 | Python control plane (amended by ADR-011) |
 | ADR-002 | Modular monolith |
 | ADR-003 | Arrow interchange |
-| ADR-004 | Polars |
+| ADR-004 | Selective Polars backend (amended by ADR-011) |
 | ADR-005 | YAML |
 | ADR-006 | Plugin architecture |
 | ADR-007 | SQLite metadata |
@@ -71,3 +73,4 @@ docs/connectors/, transformations/, destinations/
 | --- | --- |
 | ADR-009 | uv |
 | ADR-010 | Secure defaults |
+| ADR-011 | Hybrid Python/C++ execution; reuse Arrow Compute and Acero |
