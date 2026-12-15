@@ -1,403 +1,1176 @@
-# DataBridge — From zero to our first data extraction
+Dude, let's understand DataBridge from the very beginning, including why we chose each technology, what every component does, how the code works together, and what happened when we extracted those five customer records.
 
-*A beginner-friendly engineering walkthrough, 15 December 2026.*
+# **1. Why are we building DataBridge?**
 
-Imagine a data request arrives: extract customers from a database, filter their revenue, validate their IDs and deliver an Excel report. Today you might write a separate Python script for every request. DataBridge aims to replace those repeated scripts with one reusable engine and different configurations.
+Imagine someone gives you a data request:
 
-```mermaid
-flowchart LR
-    A[Request A] --> X[Configuration A]
-    B[Request B] --> Y[Configuration B]
-    C[Request C] --> Z[Configuration C]
-    X --> E[One DataBridge engine]
-    Y --> E
-    Z --> E
+> Connect to a database, retrieve customer information, filter the records, remove duplicates, validate the data and export it to Excel.
+
+Normally, you would write a Python script specifically for that request. Tomorrow, another request arrives, and you write another script.
+
+Instead of repeatedly building individual scripts, we're building a **reusable data integration engine**.
+
+With DataBridge, the engine stays the same. You change the configuration according to your requirements.
+
+**Traditional approach**
+
+Request A → Python script A
+
+Request B → Python script B
+
+Request C → Python script C
+
+Repeated development and maintenance
+
+**DataBridge approach**
+
+Configuration A
+
+Configuration B
+
+Configuration C
+
+One DataBridge engine
+
+This is the fundamental idea behind configuration-driven data integration.
+
+# **2. Our complete project architecture**
+
+This is what we're ultimately building.
+
+User interfaces
+
+**CLI**
+
+**Dashboard**
+
+**Python SDK**
+
+**Configuration engine**
+
+YAML · Pydantic · Environment variables
+
+**Pipeline orchestrator**
+
+Controls the complete execution
+
+**Extract**
+
+Read data from sources
+
+**Apache Arrow**
+
+Standardize data representation
+
+**Transform**
+
+Filter, join, rename and aggregate
+
+**Validate**
+
+Check data quality
+
+**Load**
+
+Write to the destination
+
+Excel
+
+CSV
+
+Parquet
+
+Database
+
+JSON
+
+Cloud storage
+
+Supporting services
+
+Logging
+
+Metadata
+
+Security
+
+Scheduling
+
+We've started building this architecture from the bottom-level infrastructure upward.
+
+# **3. Development infrastructure**
+
+Before writing the actual engine, we needed a reliable environment in which to develop it.
+
+You use Windows at work and Fedora for personal development. Different operating systems can introduce different dependencies, permissions and runtime behaviour.
+
+That's why we chose Ubuntu containers.
+
+**Windows**
+
+**Fedora**
+
+**macOS**
+
+**Docker container**
+
+**Ubuntu 24.04 LTS**
+
+Python 3.12
+
+uv
+
+Zsh
+
+Git
+
+Ruff
+
+Pytest
+
+mypy
+
+DataBridge
+
+Regardless of the host operating system, we aim to use the same development environment.
+
+### **Dockerfile**
+
+The `Dockerfile` contains instructions for creating our Ubuntu development image.
+
+It installs Ubuntu, Python, uv, Git, Zsh, certificates and build tools. It also configures a non-root user and a working directory called `/workspace`.
+
+### **compose.yaml**
+
+Docker Compose makes it easier to start and manage the container.
+
+Instead of typing a long Docker command every time, you simply execute:
+
 ```
-
-Think of the engine as a car engine: the dashboard and steering wheel will come later. Today we have demonstrated the extraction component, not the entire vehicle.
-
-## Reading guide
-
-Start with the infrastructure, then follow the configuration, connector, extraction and data representation sections. Finally reproduce the sample and examine the verification results.
-
-**Development snapshot: 15 December 2026 · v0.1.0 foundation**
-
-This guide explains the implementation from infrastructure to the first successful synthetic-data extraction. It distinguishes working components from the target architecture.
-
-## 1. Why DataBridge?
-
-Instead of writing a new Python script for every data request, DataBridge aims to provide a reusable, configuration-driven integration engine. A user describes the source, query, transformations, quality rules and destination; the engine performs the work. The current implementation covers configuration and SQLite extraction, not complete ETL.
-
-## 2. Target architecture
-
-```mermaid
-flowchart TD
-    UI["CLI / future dashboard / SDK"] --> C["Configuration"]
-    C --> O["Future pipeline orchestrator"]
-    O --> E["Extraction engine"]
-    E --> R["Connector registry"]
-    R --> S["SQLite / future database connectors"]
-    S --> A["Apache Arrow batches"]
-    A --> T["Future Polars transformations"]
-    T --> Q["Future quality validation"]
-    Q --> L["Future destination writers"]
-    E --> M["Structured extraction events"]
-```
-
-The modular monolith separates configuration, connectivity, processing, security and monitoring. Future interfaces should reuse the same engine.
-
-## 3. Development infrastructure
-
-Ubuntu 24.04 LTS provides a consistent Linux development environment across supported Docker hosts. The Windows-hosted container has been tested; other host platforms and native installation remain to be verified.
-
-- **Dockerfile:** installs Python 3.12, uv, Git, Zsh and build tools; runs as a non-root Ubuntu user.
-- **compose.yaml:** mounts the repository at `/workspace` and persists the Python environment at `/opt/venv`.
-- **Dev Containers:** optional VS Code integration.
-- **pyproject.toml:** declares package metadata, dependencies and development tools.
-- **uv.lock:** records resolved dependency versions; CI uses locked installation.
-
-```sh
-docker compose build
 docker compose run --rm databridge
-# Inside the container:
+```
+
+Our local project directory is mounted inside the container.
+
+| Windows host                         | Ubuntu container          |
+| ------------------------------------ | ------------------------- |
+| Local DataBridge repository          | `/workspace`              |
+| Python environment managed by Docker | `/opt/venv`               |
+| Source files                         | Same mounted source files |
+| Docker Desktop                       | Runs the Linux container  |
+
+When you modify Python code inside the mounted workspace, those changes are also reflected in your local repository.
+
+### **uv**
+
+uv is our Python dependency and environment manager.
+
+Instead of manually creating virtual environments and installing individual libraries with pip, we run:
+
+```
+uv sync
+```
+
+It reads our dependency definitions, prepares the environment and installs the required packages.
+
+### **pyproject.toml and uv.lock**
+
+These two files have different responsibilities.
+
+| File             | Responsibility                                          |
+| ---------------- | ------------------------------------------------------- |
+| `pyproject.toml` | Defines the project, dependencies and development tools |
+| `uv.lock`        | Records the exact resolved dependency versions          |
+
+When we execute:
+
+```
 uv sync --locked
-uv run databridge --help
 ```
 
-### Why not develop directly on Windows?
+uv checks that the lockfile is consistent with the project configuration and installs the locked dependencies without updating the lockfile.
 
-Windows and Fedora differ in filesystem permissions, native libraries and shell behavior. Docker gives us the same Ubuntu userspace on both. It is not a separate full virtual machine inside the container: the container shares a Linux kernel supplied by the host or Docker's Linux VM.
+This is important for reproducible development and CI.
 
-```mermaid
-flowchart TD
-    W[Windows] --> D[Docker]
-    F[Fedora] --> D
-    M[macOS] --> D
-    D --> U[Ubuntu 24.04 container]
-    U --> P[Python 3.12 and uv]
-    P --> E[DataBridge]
+# **4. Our technology stack**
+
+Every technology has a specific purpose.
+
+**Python — Core programming language**
+
+All the connector, configuration, extraction and pipeline logic is written in Python.
+
+**Pydantic — Configuration validation**
+
+Ensures that users provide the correct configuration fields, values and data types.
+
+**PyYAML — Configuration parser**
+
+Converts human-readable YAML files into Python objects.
+
+**SQLite — First database source**
+
+Allows us to test real database connectivity without setting up a separate database server.
+
+**Apache Arrow — Common data representation**
+
+Provides a standardized columnar format for passing data between engine components.
+
+**Polars — Data processing**
+
+Used to display our extracted data and planned for filtering, joining and other transformations.
+
+**SQLAlchemy — Database abstraction**
+
+Installed for future relational database connectors. Our current SQLite connector uses Python's sqlite3 module.
+
+**Typer — Command-line interface**
+
+Provides commands such as databridge version and databridge validate.
+
+**Streamlit — Future dashboard**
+
+Will provide a graphical interface for users who do not want to write Python code.
+
+# **5. Our repository structure**
+
+Here is the current important application structure.
+
+```
+databridge/
+│
+├── .devcontainer/
+├── .github/workflows/
+│   └── ci.yml
+│
+├── src/
+│   └── databridge/
+│       ├── connectors/
+│       │   ├── base.py
+│       │   ├── registry.py
+│       │   └── databases/
+│       │       └── sqlite.py
+│       │
+│       ├── engine/
+│       │   └── extractor.py
+│       │
+│       ├── monitoring/
+│       │   └── logger.py
+│       │
+│       ├── security/
+│       │   └── secrets.py
+│       │
+│       ├── config.py
+│       ├── exceptions.py
+│       ├── cli.py
+│       ├── __main__.py
+│       └── __init__.py
+│
+├── tests/
+│   ├── unit/
+│   └── integration/
+│
+├── examples/
+│   └── pipelines/
+│       └── sqlite-to-csv.yaml
+│
+├── Dockerfile
+├── compose.yaml
+├── pyproject.toml
+├── uv.lock
+└── README.md
 ```
 
-The mounted repository means edits inside /workspace appear on the host. The named environment volume avoids reinstalling dependencies every time a temporary container exits. The --rm flag removes the stopped container, not the mounted repository or named volume.
+We are following a **modular monolith architecture**.
 
-### Why two dependency files?
+That means DataBridge is currently one application, but its responsibilities are separated into independent modules.
 
-Think of pyproject.toml as a shopping list and uv.lock as the exact receipt. The former describes acceptable dependencies; the latter records resolved versions. Locked CI checks that the receipt still matches the list.
+The database connector doesn't need to know how Excel files are created. The configuration engine doesn't need to know how data is transformed. The dashboard will not need to implement its own database extraction logic.
 
-## 4. Technology choices
+This makes the application easier to maintain, test and extend.
 
-| Technology | Responsibility |
-| --- | --- |
-| Python | Core engine |
-| Pydantic | Strict configuration models |
-| PyYAML | Safe YAML parsing |
-| sqlite3 | First source connector |
-| Apache Arrow | Typed columnar batch representation |
-| Polars | Demonstrated Arrow interoperability; future transformations |
-| SQLAlchemy | Installed for future relational connectors |
-| Typer | CLI |
-| Streamlit | Planned dashboard |
-| Ruff, mypy, pytest | Quality checks |
-| Hatchling, uv | Packaging and dependency management |
+# **6. Command-line interface — cli.py**
 
-## 5. Repository and module responsibilities
+The CLI is the first way users interact with DataBridge.
 
-```text
-src/databridge/
-  cli.py
-  config.py
-  exceptions.py
-  security/secrets.py
-  connectors/base.py
-  connectors/registry.py
-  connectors/databases/sqlite.py
-  engine/extractor.py
-  monitoring/logger.py
-tests/unit/
-tests/integration/
-examples/pipelines/sqlite-to-csv.yaml
+Currently, we support:
+
+```
+databridge version
+databridge --help
+databridge validate pipeline.yaml
 ```
 
-The CLI exposes version and validate commands. Configuration validation is independent of database connectivity. The connector contract exposes a managed iterator of Arrow record batches. The registry selects the appropriate connector factory. The extractor coordinates streaming and counters. Logging emits structured events without query text or row payloads. Custom exceptions distinguish configuration and extraction failures.
+Internally, we use Typer to register commands.
 
-### How the CLI works
+For example:
 
-Typer maps a command to a Python function:
-
-```python
-@app.command()
-def version() -> None:
-    typer.echo(__version__)
+```
+@app.command()def version() -> None:    typer.echo(__version__)
 ```
 
-Typing databridge version invokes that function. The validate command loads configuration and returns exit code 2 for expected configuration failures. The run command is still planned.
+When you execute `databridge version`, Typer identifies the requested command and executes this Python function.
 
-## 6. Configuration
+Later, we will introduce commands such as:
 
-```yaml
+```
+databridge run pipeline.yaml
+databridge connectors list
+databridge connections test
+databridge runs list
+databridge dashboard
+```
+
+Those commands are planned, not implemented yet.
+
+# **7. Configuration engine — config.py**
+
+This is one of the most important components.
+
+Imagine you want to tell DataBridge:
+
+- Which database to connect to.
+- Which SQL query to execute.
+- How many records to retrieve per batch.
+- Where to save the final output.
+
+Instead of changing Python code, you describe those requirements in a YAML file.
+
+```
 version: 1
+
 pipeline:
   name: customer_extraction
+
 source:
   type: sqlite
   path: input/example.db
   query: |
-    SELECT * FROM customers
+    SELECT *
+    FROM customers
     WHERE revenue >= :minimum
-    ORDER BY id
+
   parameters:
     minimum: 15000
+
 destination:
   type: csv
   path: output/customers.csv
+
 execution:
   batch_size: 2
 ```
 
-The version identifies the schema; source defines the connector and query; parameters bind values separately; destination describes the intended output; execution sets batch size. The destination is not yet executed.
+Let's understand every field.
 
-```mermaid
-flowchart TD
-    Y["YAML file"] --> P["Safe YAML parser"]
-    P --> E["Environment reference resolver"]
-    E --> V["Pydantic strict validation"]
-    V --> C["PipelineConfig"]
+| Field                  | Meaning                                   |
+| ---------------------- | ----------------------------------------- |
+| `version`              | Configuration schema version              |
+| `pipeline.name`        | Name of this particular pipeline          |
+| `source.type`          | Database connector to use                 |
+| `source.path`          | Location of the database                  |
+| `source.query`         | SQL query to execute                      |
+| `source.parameters`    | Values passed separately to the SQL query |
+| `destination.type`     | Desired output format                     |
+| `destination.path`     | Output file location                      |
+| `execution.batch_size` | Number of records per extraction batch    |
+
+### **How YAML parsing works**
+
+**YAML file**
+
+Human-readable configuration
+
+**PyYAML**
+
+Parse YAML into Python dictionaries
+
+**Environment variable resolver**
+
+Resolve external configuration values
+
+**Pydantic**
+
+Validate structure, values and types
+
+**PipelineConfig object**
+
+Validated configuration ready for the engine
+
+### **Why Pydantic is necessary**
+
+Suppose someone writes:
+
+```
+execution:
+  batch_size: -500
 ```
 
-The loader rejects duplicate keys, unknown fields, malformed YAML, invalid versions and invalid batch sizes. It limits document size and nesting. Environment references such as `${DATABASE_PATH}` resolve from the process environment; missing values fail validation. This is not an encrypted secret vault.
+A negative batch size is invalid.
 
-```sh
-uv run databridge validate examples/pipelines/sqlite-to-csv.yaml
+We have defined the configuration model approximately like this:
+
+```
+class Execution(StrictModel):    batch_size: int = Field(        default=50_000,        ge=1,        le=1_000_000    )
 ```
 
-### Why strict validation matters
+This tells Pydantic that the batch size must be an integer between 1 and 1,000,000.
 
-Suppose a user sets batch_size to -500. That makes no sense for fetching rows. Our model describes the permitted range:
+If the user provides invalid values, DataBridge rejects the configuration before attempting extraction.
 
-```python
-class Execution(StrictModel):
-    batch_size: int = Field(default=50_000, ge=1, le=1_000_000)
+We also reject unknown configuration fields, duplicate YAML keys, unsupported configuration versions, malformed YAML and missing required environment variables.
+
+# **8. Security — secrets.py**
+
+When we eventually connect to databases such as PostgreSQL, MySQL or ClickHouse, we will need credentials.
+
+Hardcoding passwords in configuration files is dangerous, particularly in an open-source GitHub repository.
+
+Our environment variable resolver supports references like:
+
+```
+path: ${DATABASE_PATH}
 ```
 
-Pydantic checks this before a database connection is attempted. Unknown fields are rejected rather than silently ignored. PyYAML parses the text; Pydantic checks its meaning. These are different jobs.
+For future database connectors, the same mechanism could support:
 
-## 7. Connector abstraction and SQLite
-
-The source contract is `open_batches(batch_size)`, a context-managed iterator. The registry currently accepts SQLite configuration; future database types require new models and factories.
-
-SQLite opens the resolved file URI with `mode=ro` and enables `PRAGMA query_only = ON`. It creates a cursor, executes SQL with separately bound parameters, checks column names and calls `fetchmany(batch_size)` repeatedly. Context managers close the cursor and connection. Missing files and invalid queries produce controlled extraction errors.
-
-Parameter binding protects parameter values, not arbitrary SQL text. Read-only mode is not a complete sandbox for untrusted SQL.
-
-### The connector contract
-
-Imagine a universal power socket: different devices can connect as long as they follow the same interface. Our abstract source connector works similarly.
-
-```python
-class SourceConnector(ABC):
-    @abstractmethod
-    def open_batches(self, batch_size):
-        ...
+```
+username: ${DB_USERNAME}
+password: ${DB_PASSWORD}
 ```
 
-This simplified example omits type annotations. The real method returns a context manager for an iterator of Arrow batches.
+DataBridge retrieves the actual values from the environment.
 
-```mermaid
-flowchart TD
-    E[Extraction engine] --> I[SourceConnector contract]
-    I --> S[SQLite: implemented]
-    I -.-> P[PostgreSQL: planned]
-    I -.-> M[MySQL: planned]
-    I -.-> C[ClickHouse: planned]
+**Configuration**
+
+password: ${DB_PASSWORD}
+
+**Environment**
+
+DB_PASSWORD=••••••••
+
+**Secret resolver**
+
+Resolve values during execution
+
+This is our initial secret-handling mechanism. It is not yet a full encrypted secret vault or credential management system.
+
+# **9. Connector architecture**
+
+Now we reach the actual database integration layer.
+
+Different databases communicate differently.
+
+| Database   | Typical Python driver |
+| ---------- | --------------------- |
+| SQLite     | sqlite3               |
+| PostgreSQL | psycopg               |
+| MySQL      | PyMySQL               |
+| ClickHouse | clickhouse-connect    |
+| SQL Server | pyodbc                |
+| Snowflake  | Snowflake Connector   |
+
+If we write our entire engine specifically for SQLite, we would need to rewrite it when adding PostgreSQL.
+
+We don't want that.
+
+Instead, we created a common connector interface.
+
+### **base.py — The contract**
+
+```
+class SourceConnector(ABC):    @abstractmethod    def open_batches(self, batch_size):        ...
 ```
 
-The registry is a catalogue: when source.type is sqlite, it selects SQLiteConnector. The engine does not need to implement SQLite communication itself.
+This is a simplified representation of our actual interface.
 
-### Inside the SQLite connector, step by step
+It establishes a rule:
 
-1. Resolve the configured database path.
-2. Open a read-only SQLite URI.
-3. Enable query_only mode.
-4. Create a cursor, the object used to execute SQL and retrieve results.
-5. Execute the query with separately bound parameters.
-6. Read cursor.description to discover column names and reject duplicates.
-7. Fetch up to batch_size rows.
-8. Convert the rows to Arrow and yield the batch.
-9. Repeat until exhausted, then close the cursor and connection.
+> Every source connector must provide a method that opens a managed stream of data batches.
 
-```python
-cursor.execute(self.config.query, self.config.parameters)
+The extraction engine doesn't need to understand the internal communication protocol of every database.
+
+**Extraction engine**
+
+**SourceConnector interface**
+
+open_batches(batch_size)
+
+SQLite
+
+Built
+
+PostgreSQL
+
+Future
+
+MySQL
+
+Future
+
+ClickHouse
+
+Future
+
+This design is called abstraction.
+
+### **registry.py — Choosing the connector**
+
+The registry is essentially a catalogue of available connectors.
+
+Conceptually, it contains:
+
+```
+connectors = {    "sqlite": SQLiteConnector}
+```
+
+When the configuration contains:
+
+```
+source:
+  type: sqlite
+```
+
+The registry selects `SQLiteConnector`.
+
+In the future, we will extend the registry:
+
+```
+connectors = {    "sqlite": SQLiteConnector,    "postgresql": PostgreSQLConnector,    "mysql": MySQLConnector,    "clickhouse": ClickHouseConnector}
+```
+
+We will also extend the configuration models to support those database types.
+
+The engine can then use different connectors through the same interface.
+
+# **10. SQLite connector — sqlite.py**
+
+This is the first working database connector we built.
+
+SQLite is a database that stores its contents inside a file.
+
+Our sample database is:
+
+```
+input/example.db
+```
+
+It contains a table called `customers`.
+
+The SQLite connector performs several operations.
+
+### **Step A — Locate the database**
+
+It takes the database path from the configuration and resolves its location.
+
+### **Step B — Establish a read-only connection**
+
+Internally, we use Python's built-in `sqlite3` library.
+
+The connection is opened with SQLite's read-only mode:
+
+```
+sqlite3.connect(uri, uri=True)
+```
+
+The URI includes:
+
+```
+?mode=ro
+```
+
+We also enable:
+
+```
+PRAGMA query_only = ON
+```
+
+This protects the source database from accidental modification during ordinary extraction operations.
+
+For example, our integration test attempts:
+
+```
+DELETE FROM items;
+```
+
+DataBridge rejects that operation.
+
+### **Step C — Create a cursor**
+
+A cursor is an object used to execute SQL statements and retrieve their results.
+
+```
+cursor = connection.cursor()
+```
+
+### **Step D — Execute parameterized SQL**
+
+```
+cursor.execute(    self.config.query,    self.config.parameters)
+```
+
+The query and its parameter values are passed separately.
+
+For example:
+
+```
+SELECT *
+FROM customers
+WHERE revenue >= :minimum
+ORDER BY id;
+```
+
+With parameters:
+
+```
+{"minimum": 15000}
+```
+
+This avoids manually inserting parameter values into the SQL string and helps prevent SQL injection through those values.
+
+It does not mean arbitrary user-supplied SQL is automatically safe; database permissions and query restrictions remain important.
+
+### **Step E — Inspect the result columns**
+
+The connector checks the cursor's column information.
+
+Our query returns:
+
+```
+id
+name
+city
+email
+revenue
+```
+
+The connector rejects duplicate column names because they could create ambiguity during subsequent transformations.
+
+### **Step F — Retrieve data in batches**
+
+```
 rows = cursor.fetchmany(batch_size)
 ```
 
-For the sample, SQLite binds minimum to 15000. Filtering happens in the database, not in Polars. The excluded record remains in the database.
+This is where batch processing happens.
 
-## 8. Arrow and schema consistency
+Rather than retrieving every row into one Python list using `fetchall()`, we repeatedly retrieve smaller groups of rows.
 
-SQLite returns rows as tuples. The connector collects each column into an Arrow array and constructs a RecordBatch. Arrow provides a common typed representation that future connectors, transformations and destinations can share.
+### **Step G — Close resources**
 
-The first nonempty batch establishes the inferred schema. Later incompatible batches fail rather than silently changing types. Empty results emit a zero-row batch with column names. A batch containing only nulls in a previously typed column can currently trigger a mismatch; explicit schema support is planned.
+We use context managers to ensure the database cursor and connection are closed when extraction finishes or encounters an error.
 
-### Row-oriented versus column-oriented
+This prevents unnecessary open connections and resource leaks.
 
-A simplified SQLite result looks like this:
+# **11. What exactly happened to our sample data?**
 
-```python
-[(1, "Rahul", 15000.0), (2, "Priya", 22000.0)]
+We created the following synthetic dataset.
+
+| ID | Name         | City      | Email              | Revenue |
+| -- | ------------ | --------- | ------------------ | ------- |
+| 1  | Rahul Sharma | Kolkata   | rahul\@example.com | 15,000  |
+| 2  | Priya Das    | Mumbai    | priya\@example.com | 22,000  |
+| 3  | Amit Roy     | Delhi     | NULL               | 18,000  |
+| 4  | Sneha Sen    | Kolkata   | sneha\@example.com | 32,000  |
+| 5  | Arjun Patel  | Pune      | NULL               | 12,500  |
+| 6  | Neha Gupta   | Bangalore | neha\@example.com  | 28,000  |
+
+Our requirement was to retrieve customers whose revenue was at least 15,000.
+
+The SQL query was executed inside SQLite.
+
+Rahul
+
+15,000
+
+Priya
+
+22,000
+
+Amit
+
+18,000
+
+Sneha
+
+32,000
+
+Arjun
+
+12,500
+
+Neha
+
+28,000
+
+Arjun is excluded because his revenue is below 15,000.
+
+SQLite returns five matching records.
+
+DataBridge did not delete Arjun from the database. It simply did not retrieve his record because it did not satisfy the query condition.
+
+# **12. Batch processing**
+
+We configured:
+
+```
+"execution": {    "batch_size": 2}
 ```
 
-Arrow organizes the same values into typed columns:
+That means DataBridge requests a maximum of two rows per batch.
 
-| id (int64) | name (string) | revenue (double) |
-| --- | --- | --- |
-| 1 | Rahul | 15000.0 |
-| 2 | Priya | 22000.0 |
+### **Interactive batch processing demonstration**
 
-Conceptually the column buffers hold IDs [1, 2], names [Rahul, Priya] and revenue [15000.0, 22000.0]. The actual implementation uses:
+Change the settings to see how our sample extraction behaves.
 
-```python
-arrays = [
-    pa.array([row[index] for row in rows])
-    for index in range(len(names))
-]
-batch = pa.RecordBatch.from_arrays(arrays, names=names)
+Minimum revenue
+
+**15,000**
+
+Batch size
+
+**2 rows**
+
+1
+
+3
+
+6
+
+Source rows
+
+# **6**
+
+Matching rows
+
+# **5**
+
+Nonempty batches
+
+# **3**
+
+Batch 1 · 2 records
+
+Rahul
+
+ID 1
+
+Priya
+
+ID 2
+
+Batch 2 · 2 records
+
+Amit
+
+ID 3
+
+Sneha
+
+ID 4
+
+Batch 3 · 1 records
+
+Neha
+
+ID 6
+
+Reset to our original test
+
+### **Why is this important?**
+
+Six records are easy to process. But imagine we have 10 million records.
+
+**Traditional fetch-all approach**
+
+10,000,000 rows
+
+Retrieved into memory together
+
+**Batch processing approach**
+
+50K
+
+50K
+
+50K
+
+50K
+
+50K
+
+50K
+
+50K
+
+50K
+
+50K
+
+50K
+
+50K
+
+...
+
+Process batches sequentially instead of accumulating the entire dataset.
+
+For 10 million records and a batch size of 50,000:
+
+\\[ \frac{10,000,000}{50,000}=200\text{ batches} \\]
+
+This can significantly reduce peak application memory usage, provided subsequent components also process and release batches rather than accumulating them.
+
+# **13. Apache Arrow — Our common data format**
+
+When SQLite returns data, it initially looks like Python tuples.
+
+```
+[    (1, "Rahul Sharma", "Kolkata", 15000.0),    (2, "Priya Das", "Mumbai", 22000.0)]
 ```
 
-A RecordBatch groups equally sized typed arrays with a schema. This gives different connectors one common representation. Polars can consume it using pl.from_arrow(batch).
+This is a row-oriented representation.
 
-### Why batches?
+Apache Arrow organizes data into typed columnar arrays.
 
-Six records are tiny, but ten million records at 50,000 rows per batch would produce 200 batches. If downstream consumers release each batch, peak application memory can be much smaller than fetching everything at once. Database-side sorting and future joins can still require substantial memory.
+**Row-oriented representation**
 
-## 9. Extraction lifecycle
+1
 
-```mermaid
-flowchart TD
-    C["Validated configuration"] --> R["Resolve connector"]
-    R --> L["Log started"]
-    L --> O["Open read-only connection"]
-    O --> Q["Execute parameterized query"]
-    Q --> F["Fetch batch"]
-    F --> A["Convert to Arrow"]
-    A --> S["Check schema"]
-    S --> Y["Count and yield batch"]
-    Y --> F
-    F -->|Exhausted| X["Close resources"]
-    X --> D["Log completed"]
+Rahul
+
+Kolkata
+
+15000
+
+2
+
+Priya
+
+Mumbai
+
+22000
+
+3
+
+Amit
+
+Delhi
+
+18000
+
+**Column-oriented representation**
+
+ID
+
+1
+
+2
+
+3
+
+int64
+
+Name
+
+Rahul
+
+Priya
+
+Amit
+
+string
+
+City
+
+Kolkata
+
+Mumbai
+
+Delhi
+
+string
+
+Revenue
+
+15000
+
+22000
+
+18000
+
+float64
+
+This is a simplified illustration of Arrow's columnar representation.
+
+In our SQLite connector, we convert the retrieved rows using:
+
+```
+arrays = [    pa.array([row[index] for row in rows])    for index in range(len(names))]batch = pa.RecordBatch.from_arrays(    arrays,    names=names)
 ```
 
-Python generators yield one batch at a time instead of accumulating all results. This can reduce application memory usage when downstream consumers also stream. It does not guarantee bounded memory for all queries or future joins.
+The first operation collects the values belonging to each column into an Arrow array.
 
-### What does yield mean?
+The second operation combines those arrays into an Arrow `RecordBatch`.
 
-A normal return ends a function. A generator suspends execution at yield and resumes when the next value is requested.
+### **Why did we choose Arrow?**
 
-```python
-def generate_batches():
-    yield [1, 2]
-    yield [3, 4]
-    yield [6]
+Different sources return different representations of data. We need one common format that all our internal components can understand.
+
+SQLite
+
+PostgreSQL
+
+ClickHouse
+
+Apache Arrow RecordBatch
+
+Common internal data format
+
+Polars
+
+Quality engine
+
+Destinations
+
+Arrow supports typed columnar data, null values and interoperability with analytical libraries.
+
+It also gives us a common interface for future database, API and file connectors.
+
+# **14. Schema consistency**
+
+A schema describes the columns and their data types.
+
+Our sample schema is:
+
+| Column  | Arrow type |
+| ------- | ---------- |
+| id      | int64      |
+| name    | string     |
+| city    | string     |
+| email   | string     |
+| revenue | double     |
+
+The connector infers the schema from the first nonempty batch.
+
+It then checks subsequent batches against that schema.
+
+For example, imagine the first batch contains integer IDs, but the second batch contains text IDs.
+
+**Batch 1**
+
+ID — Integer
+
+`101`
+
+`102`
+
+Accepted
+
+**Batch 2**
+
+ID — String
+
+`ABC`
+
+`XYZ`
+
+Schema mismatch
+
+DataBridge raises an extraction error rather than silently accepting incompatible batch schemas.
+
+Our current implementation is intentionally strict. A legitimate column containing only nulls in one batch can also cause a schema mismatch. We'll improve this with explicit schema definitions and more robust type handling.
+
+# **15. Extraction engine — extractor.py**
+
+The SQLite connector knows how to retrieve data from SQLite.
+
+But we also need a general component that manages the extraction process regardless of which connector is being used.
+
+That's the extraction engine.
+
+In our test, we executed:
+
+```
+with extract(config) as batches:    for number, batch in enumerate(batches, 1):        print(pl.from_arrow(batch))
 ```
 
-Our extractor uses this idea with real Arrow batches. It counts rows and batches as they are delivered, and the with block manages the connection lifecycle.
+Internally, the extraction engine performs the following sequence.
 
-## 10. Reproduce the synthetic customer test
+1
 
-Inside the development container:
+**Receive configuration**
 
-```sh
-mkdir -p input
-uv run python - <<'PY'
-import sqlite3
-with sqlite3.connect("input/example.db") as conn:
-    conn.execute("""CREATE TABLE IF NOT EXISTS customers (
-        id INTEGER PRIMARY KEY, name TEXT, city TEXT,
-        email TEXT, revenue REAL)""")
-    conn.executemany("INSERT OR REPLACE INTO customers VALUES (?, ?, ?, ?, ?)", [
-        (1, "Rahul Sharma", "Kolkata", "rahul@example.com", 15000),
-        (2, "Priya Das", "Mumbai", "priya@example.com", 22000),
-        (3, "Amit Roy", "Delhi", None, 18000),
-        (4, "Sneha Sen", "Kolkata", "sneha@example.com", 32000),
-        (5, "Arjun Patel", "Pune", None, 12500),
-        (6, "Neha Gupta", "Bangalore", "neha@example.com", 28000),
-    ])
-PY
+Accept the validated PipelineConfig object
+
+2
+
+**Resolve connector**
+
+Ask the registry for SQLiteConnector
+
+3
+
+**Start logging**
+
+Record the extraction start event
+
+4
+
+**Open batch stream**
+
+Establish the database connection
+
+5
+
+**Retrieve batch**
+
+Execute and fetch source records
+
+6
+
+**Count records**
+
+Update row and batch counters
+
+7
+
+**Yield batch**
+
+Return the batch to the caller
+
+8
+
+**Finish extraction**
+
+Close resources and log completion
+
+### **What is&#x20;**`yield`**?**
+
+Normally, a Python function returns a result using `return`.
+
+A generator uses `yield` to provide results incrementally.
+
+For example:
+
+```
+def generate_batches():    yield [1, 2]    yield [3, 4]    yield [6]
 ```
 
-Save the configuration from section 6 as `input/customer-test.yaml`. Then run:
+When the caller requests the next batch, the generator continues its execution.
 
-```sh
-uv run python - <<'PY'
-import logging
-from pathlib import Path
-import polars as pl
-from databridge.config import load_config
-from databridge.engine.extractor import extract
+This is the principle our extraction engine uses to deliver data incrementally.
 
-logging.basicConfig(level=logging.INFO, format="%(message)s")
-config = load_config(Path("input/customer-test.yaml"))
-with extract(config) as batches:
-    for number, batch in enumerate(batches, 1):
-        print(f"Batch {number}")
-        print(pl.from_arrow(batch))
-PY
+The engine doesn't need to collect every extracted record before returning data to the caller.
+
+# **16. Polars — What displayed our data?**
+
+You saw this output:
+
+```
+Batch 1
+shape: (2, 5)
 ```
 
-The original verified extraction used a Python dictionary validated by Pydantic rather than a YAML file; this equivalent YAML-driven reproduction is provided for convenience and has not been independently run.
+Followed by a table containing Rahul and Priya.
 
-## 11. Observed results
+That table was displayed by Polars.
 
-| ID | Name | City | Email | Revenue | Result |
-| --- | --- | --- | --- | ---: | --- |
-| 1 | Rahul Sharma | Kolkata | rahul@example.com | 15000 | Batch 1 |
-| 2 | Priya Das | Mumbai | priya@example.com | 22000 | Batch 1 |
-| 3 | Amit Roy | Delhi | null | 18000 | Batch 2 |
-| 4 | Sneha Sen | Kolkata | sneha@example.com | 32000 | Batch 2 |
-| 5 | Arjun Patel | Pune | null | 12500 | Excluded by SQL |
-| 6 | Neha Gupta | Bangalore | neha@example.com | 28000 | Batch 3 |
+We executed:
 
-```mermaid
-flowchart LR
-    S["6 source rows"] --> F["SQL revenue >= 15000"]
-    F --> B1["Batch 1: IDs 1, 2"]
-    F --> B2["Batch 2: IDs 3, 4"]
-    F --> B3["Batch 3: ID 6"]
-    B1 --> A["Arrow to Polars display"]
-    B2 --> A
-    B3 --> A
-    A --> L["5 rows / 3 batches"]
+```
+print(pl.from_arrow(batch))
 ```
 
-Observed completion event:
+Here's what happened:
 
-```json
-{"event": "completed", "rows": 5, "batches": 3}
+**SQLite result**
+
+Python tuples
+
+**Apache Arrow RecordBatch**
+
+Typed columnar arrays
+
+**Polars DataFrame**
+
+pl.from_arrow(batch)
+
+| id | name  | revenue |
+| -- | ----- | ------- |
+| 1  | Rahul | 15000.0 |
+| 2  | Priya | 22000.0 |
+
+Polars is going to become our main transformation engine.
+
+Eventually, DataBridge will use Polars for filtering, joining datasets, aggregating values, renaming columns, casting data types and handling missing values.
+
+However, in our current sample, Polars only converted and displayed the Arrow batches. The revenue filtering was performed by SQLite itself.
+
+That distinction is important.
+
+# **17. Monitoring and logging — logger.py**
+
+A data integration platform must be able to tell us what happened during execution.
+
+We implemented structured JSON logging.
+
+At the end of your extraction, you saw:
+
+```
+{
+    "event": "completed",
+    "rows": 5,
+    "batches": 3
+}
 ```
 
-SQL performed the filtering; Polars converted and displayed the Arrow batches. The null email remained null. No source records were deleted and no CSV was written.
+Instead of producing an unstructured message, we produce machine-readable information.
 
-### Understanding the terminal output
+Our extraction engine currently supports these events:
 
-The first two batches have shape (2, 5): two rows and five columns. The last has shape (1, 5). Polars displays i64 for integer IDs, str for text and f64 for revenue. Amit's email remains null, not the literal string "null".
+| Event     | Meaning                                   |
+| --------- | ----------------------------------------- |
+| started   | Extraction has started                    |
+| completed | Batch stream was fully consumed           |
+| failed    | An exception occurred                     |
+| closed    | Stream was closed before full consumption |
 
-| Stage | Rows | Explanation |
-| --- | ---: | --- |
-| Original database | 6 | All synthetic customers |
-| SQL result | 5 | Arjun's revenue is below 15000 |
-| Batch 1 | 2 | Rahul and Priya |
-| Batch 2 | 2 | Amit and Sneha |
-| Batch 3 | 1 | Neha |
-| Total delivered | 5 | 2 + 2 + 1 |
+In the future, we can use these events to populate the dashboard, execution history, monitoring metrics and failure reports.
 
-We have demonstrated E (Extract) in ETL. We have not yet implemented T (Transform) or L (Load) as reusable pipeline stages.
+Our current events deliberately avoid including SQL query contents, credentials and actual customer records.
 
-## 12. Monitoring and exceptions
+Persistent execution history and a complete monitoring system are not built yet.
 
-Events: started, completed, failed and closed (early stream closure). Counters track rows and batches delivered. The application currently has ConfigurationError and ExtractionError derived from DataBridgeError. Persistent run history, richer error categorization and dedicated logging/lifecycle tests remain pending.
+# **18. Exception handling — exceptions.py**
 
-## 13. Verification and CI
+We created custom exceptions to categorize application failures.
 
-```sh
+```
+class DataBridgeError(Exception):    passclass ConfigurationError(DataBridgeError):    passclass ExtractionError(DataBridgeError):    pass
+```
+
+This helps the application distinguish between different types of problems.
+
+**DataBridgeError**
+
+**ConfigurationError**
+
+Invalid YAML, missing fields, incorrect values
+
+**ExtractionError**
+
+Missing database, invalid SQL, schema mismatch
+
+Later, we will introduce separate transformation, validation and destination errors.
+
+This will allow the CLI and dashboard to provide meaningful failure messages instead of displaying raw Python tracebacks for expected errors.
+
+# **19. Testing and quality assurance**
+
+You have repeatedly executed these commands:
+
+```
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
@@ -405,34 +1178,273 @@ uv run pytest
 uv build
 ```
 
-Latest reported functional run: 22 tests passed (2 CLI, 10 configuration, 3 registry, 7 SQLite integration). mypy reported no issues in 16 source files. Source distribution and wheel built successfully. Three lint violations and one formatting issue were subsequently addressed in commit [706309a](https://github.com/databridge-labs/databridge/commit/706309aed12d36e33cecc9110a1e3d44aa8c7255); post-fix verification was not confirmed at this snapshot.
+Each command has a different responsibility.
 
-CI builds the development container, aligns workspace ownership with the non-root user, installs locked dependencies, runs checks and builds packages. Passing tests are not a guarantee of complete coverage or production readiness.
+| Tool        | What it checks                                      |
+| ----------- | --------------------------------------------------- |
+| Ruff lint   | Code-quality issues and common programming mistakes |
+| Ruff format | Consistent Python code formatting                   |
+| mypy        | Static type correctness                             |
+| Pytest      | Whether application behaviour matches expectations  |
+| uv build    | Whether DataBridge can be packaged successfully     |
 
-### What each verification command means
+### **Our current automated tests**
 
-| Command | Purpose |
-| --- | --- |
-| ruff check | Find lint violations |
-| ruff format --check | Check formatting without editing |
-| mypy | Check static types |
-| pytest | Execute behavioral tests |
-| uv build | Produce source distribution and wheel |
+# **22/22**
 
-The wheel and source archive are distributable artifacts, not evidence of publication to PyPI.
+**Tests passed**
 
-## 14. Next milestones
+Latest reported functional test run
 
-1. Polars transformations and data quality checks.
-2. Atomic CSV destination and complete pipeline orchestration.
-3. End-to-end CLI execution with `databridge run`.
-4. Initial Streamlit interface using the same engine.
-5. Additional database connectors, file formats, metadata, scheduling and advanced transformations.
+CLI tests
 
-The first three stages should deliver a complete SQLite-to-CSV vertical slice. The earlier dashboard milestone may be brought forward to provide a usable interface sooner.
+**2**
 
-## 15. Current limitations
+Configuration tests
 
-Only SQLite is implemented. The engine has no complete ETL execution command, destination writer, persistent metadata, scheduler or dashboard. Production images, public package publication, licensing and package-name verification remain pending. This project uses synthetic examples and is independent of employer data and proprietary code.
+**10**
 
-[Application repository](https://github.com/databridge-labs/databridge) · [Documentation repository](https://github.com/databridge-labs/docs)
+Connector registry tests
+
+**3**
+
+SQLite integration tests
+
+**7**
+
+Our tests check configuration validation, environment variable resolution, duplicate connector registration, real database extraction, parameterized queries, empty results, missing databases, invalid SQL, attempted database modification and inconsistent schemas.
+
+Passing all tests does not mean the application has no bugs. It means the behaviours covered by those tests worked as expected.
+
+# **20. GitHub Actions — Continuous integration**
+
+Whenever we push changes to GitHub, our CI workflow is configured to automatically verify the project.
+
+Push code to GitHub
+
+Start Ubuntu CI runner
+
+Build Docker image
+
+Install locked dependencies
+
+Run Ruff lint and format checks
+
+Run mypy
+
+Run Pytest
+
+Build Python package
+
+This helps us identify problems introduced by new code.
+
+We also fixed an earlier CI failure caused by the non-root Ubuntu container not having permission to write its Ruff cache in the GitHub runner's mounted workspace.
+
+# **21. Python package build**
+
+At the end of our verification commands, you saw:
+
+```
+Successfully built
+dist/databridge-0.1.0.tar.gz
+dist/databridge-0.1.0-py3-none-any.whl
+```
+
+These are distributable Python packages.
+
+| Artifact  | Meaning             |
+| --------- | ------------------- |
+| `.tar.gz` | Source distribution |
+| `.whl`    | Built Python wheel  |
+
+Eventually, we can publish DataBridge to PyPI so users can install it like other Python tools.
+
+For example, our future installation experience could be:
+
+```
+pip install databridge
+```
+
+Or:
+
+```
+uv tool install databridge
+```
+
+We have not published our package yet, and the public package name still needs verification.
+
+# **22. The complete execution of our sample test**
+
+Now that you understand every component, here is the complete journey of our data.
+
+**You**
+
+Provide extraction requirements
+
+**Python configuration dictionary**
+
+SQLite · Revenue ≥ 15000 · Batch size 2
+
+**Pydantic PipelineConfig**
+
+Validate configuration
+
+**Extraction engine**
+
+Manage execution and counters
+
+**Connector registry**
+
+Select SQLiteConnector
+
+**SQLite database**
+
+6 source records · Read-only connection
+
+**SQL execution**
+
+5 matching records
+
+**Batch 1**
+
+IDs 1, 2
+
+## **2 rows**
+
+**Batch 2**
+
+IDs 3, 4
+
+## **2 rows**
+
+**Batch 3**
+
+IDs 6
+
+## **1 rows**
+
+**Apache Arrow**
+
+Convert each batch into typed columnar data
+
+**Polars**
+
+Convert Arrow batches to DataFrames
+
+**Terminal output**
+
+Display all 5 extracted records
+
+**Extraction completed**
+
+5 rows · 3 batches · Resources closed
+
+Notice that our sample test supplied the configuration directly as a Python dictionary. We tested YAML loading separately, but did not use a YAML file to launch this particular extraction.
+
+# **23. What have we actually achieved?**
+
+We have built the foundation of a reusable data extraction framework.
+
+| Capability                      | Current status |
+| ------------------------------- | -------------- |
+| Containerized development       | Implemented    |
+| Installable Python package      | Implemented    |
+| CLI                             | Implemented    |
+| YAML configuration              | Implemented    |
+| Configuration validation        | Implemented    |
+| Environment variable resolution | Implemented    |
+| Connector abstraction           | Implemented    |
+| Connector registry              | Implemented    |
+| SQLite connectivity             | Implemented    |
+| Parameterized SQL               | Implemented    |
+| Batch extraction                | Implemented    |
+| Arrow conversion                | Implemented    |
+| Schema consistency checks       | Implemented    |
+| Polars interoperability         | Demonstrated   |
+| Structured extraction logging   | Implemented    |
+| Automated tests                 | 22 passed      |
+| Package builds                  | Successful     |
+
+# **24. What are we building next?**
+
+Our current engine can extract data. It cannot yet execute a complete end-to-end ETL pipeline.
+
+**E — Extract**
+
+Implemented for SQLite
+
+**T — Transform**
+
+Next development phase
+
+**V — Validate**
+
+Data quality rules
+
+**L — Load**
+
+Destination writers
+
+**Orchestration**
+
+Connect all components
+
+**Dashboard**
+
+Visual user interface
+
+For example, in the next stages, we could take our five extracted customer records and perform these operations:
+
+Extract customer records → rename columns → calculate revenue categories → check unique IDs → validate missing values → export to CSV.
+
+Eventually, all of those operations will be controlled through configuration, without requiring a new Python script.
+
+# **25. How DataBridge will work when finished**
+
+Imagine opening the application and creating a pipeline.
+
+DataBridge
+
+Pipeline editor
+
+## **Customer revenue pipeline**
+
+Illustrative future interface
+
+**Source**
+
+PostgreSQL — customers
+
+**Extract**
+
+SELECT \* FROM customers
+
+**Transform**
+
+Filter revenue and rename columns
+
+**Validate**
+
+Unique customer ID · Required fields
+
+**Destination**
+
+Excel — customers.xlsx
+
+Run pipeline
+
+The dashboard will simply provide a user-friendly interface to the same engine we are building now.
+
+That is why we started with the engine rather than the dashboard. A graphical interface without a reliable underlying engine would only be a demonstration.
+
+## **The bigger picture**
+
+We're not building another Python script that extracts records from SQLite.
+
+We're building a **data integration platform with a reusable, extensible execution engine**, where SQLite is simply our first supported source.
+
+Our architectural approach is similar in principle to larger data engineering platforms: standardized connector contracts, declarative configuration, columnar data representation, batch execution, automated testing and separation of responsibilities.
+
+We still have substantial work ahead. The complete ETL engine, additional database connectors, persistent metadata, scheduling, dashboard, production deployment and public release are pending. The latest lint fixes and remote CI results also need confirmation.
+
+But the foundation is no longer just theoretical. Your sample extraction demonstrated that our configuration model, connector registry, database connector, extraction engine, Arrow conversion, Polars interoperability and logging can work together successfully.
