@@ -72,7 +72,8 @@ nav:
       - Specification: project/specification.md
   - Reference:
       - Requirements: requirements/srs.md
-      - Architecture:
+      - Master plan: architecture/master-plan.md
+  - Architecture:
       - System design: architecture/system-design.md
       - Python-first execution architecture: architecture/hybrid-execution.md
       - Technology stack: architecture/technology-stack.md
