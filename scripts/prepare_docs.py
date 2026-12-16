@@ -15,7 +15,6 @@ home = target / "index.md"
 original = home.read_text(encoding="utf-8")
 landing = """---
 hide:
-  - navigation
   - toc
 ---
 
@@ -36,10 +35,12 @@ hide:
 <a href="project/roadmap/"><strong>Roadmap</strong><span>Track planned capabilities and milestones.</span></a>
 </div>
 
-## Project status and reference
+## Project status
+
+DataBridge is in early development. Consult the [roadmap](project/roadmap.md) and [execution architecture](architecture/hybrid-execution.md) for current scope.
 
 """
-home.write_text(landing + original.replace("# DataBridge", "## About DataBridge", 1), encoding="utf-8")
+home.write_text(landing, encoding="utf-8")
 for page in target.rglob("*.md"):
     content = page.read_text(encoding="utf-8")
     content = content.replace("](../README.md)", "](../index.md)")
