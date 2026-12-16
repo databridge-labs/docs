@@ -1,4 +1,4 @@
-site_name: DataBridge Documentation
+site_name: DataBridge Docs
 site_description: Open-source DataBridge project documentation
 site_url: https://databridge-labs.github.io/docs/
 repo_url: https://github.com/databridge-labs/docs
@@ -9,6 +9,11 @@ docs_dir: site_docs
 site_dir: site
 theme:
   name: material
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    logo: material/bridge
   palette:
     - scheme: default
       primary: custom
@@ -23,6 +28,8 @@ theme:
         icon: material/weather-sunny
         name: Switch to light mode
   features:
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.indexes
     - navigation.path
     - navigation.footer
@@ -56,15 +63,16 @@ markdown_extensions:
       custom_checkbox: true
 nav:
   - Home: index.md
-  - Project:
+  - Getting started:
       - Overview: project/overview.md
       - Problems and use cases: project/problem-and-use-cases.md
       - Roadmap: project/roadmap.md
       - Risks and scope: project/risks-and-scope.md
       - Governance: project/governance.md
       - Specification: project/specification.md
-  - Requirements: requirements/srs.md
-  - Architecture:
+  - Reference:
+      - Requirements: requirements/srs.md
+      - Architecture:
       - System design: architecture/system-design.md
       - Python-first execution architecture: architecture/hybrid-execution.md
       - Technology stack: architecture/technology-stack.md
