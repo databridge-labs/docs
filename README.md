@@ -4,7 +4,7 @@
 
 DataBridge is an open-source project under development for reliable, cloud-agnostic data integration. It aims to connect databases, files, APIs and object storage through reusable, configuration-driven pipelines, with explicit data quality checks before delivery.
 
-> **Status: early development.** The Python and C++20 scaffolds, SQLite extraction, Arrow interoperability and streaming validation have passed CI. Projection and renaming have been committed. The first executable pipeline is the next milestone. Features described here are design targets, not released functionality.
+> **Status: early development.** As of 2026-12-16, engine commit `d5b598a` passed CI ([run 49744029835](https://github.com/databridge-labs/databridge/actions/runs/49744029835)). SQLite extraction, explicit schema contracts, projection/rename, completeness checks, atomic CSV staging, source-path protection, unified runner, SDK, CLI and typed connector registry are verified. ClickHouse configuration was committed in `ff934e2`; CI was not checked for that commit. The driver, live connection and remote integration tests remain pending. No public release or production readiness claim.
 
 ## Why DataBridge?
 
@@ -36,8 +36,8 @@ flowchart LR
 
 | Layer | Technology |
 | --- | --- |
-| Language | Python 3.12, C++20, SQL |
-| Data processing | Apache Arrow / PyArrow; planned Arrow C++ / Acero; selective Polars |
+| Language | Python 3.12, SQL |
+| Data processing | Apache Arrow / PyArrow; selective Polars |
 | Configuration | YAML, Pydantic |
 | Connectivity | SQLAlchemy and native drivers |
 | CLI | Typer |
@@ -61,7 +61,7 @@ flowchart LR
 
 ### Architecture
 - [System architecture](architecture/system-design.md)
-- [Hybrid Python/C++ execution architecture](architecture/hybrid-execution.md)
+- [Python-first execution architecture](architecture/hybrid-execution.md)
 - [Technology stack](architecture/technology-stack.md)
 - [Connectivity architecture](architecture/connectors.md)
 - [Data processing architecture](architecture/data-processing.md)
@@ -81,9 +81,9 @@ flowchart LR
 ### Complete reference
 - [Full project master plan — 83 sections](architecture/master-plan.md)
 
-## First milestone
+## First milestone — verified
 
-SQLite → parameterized extraction → Arrow batches → schema validation → atomic CSV export. Acceptance requires passing tests, safe failure handling and documented execution.
+SQLite → parameterized extraction → Arrow batches → schema validation → atomic CSV export. The runner, SDK and CLI have passed CI. See [execution guide](architecture/configuration-and-execution.md) for usage.
 
 ## Project boundaries
 

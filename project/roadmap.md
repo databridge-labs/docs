@@ -1,6 +1,6 @@
 # Development roadmap
 
-> Architecture update (2026-12-15): [ADR-011 and hybrid execution](../architecture/hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+> Architecture update (2026-12-16): [ADR-012: Python-first execution](../architecture/hybrid-execution.md) supersedes ADR-011. Earlier static diagrams and historical milestone descriptions may differ; the current decision and status take precedence.
 
 [Documentation home](../README.md) · [Complete master plan](../architecture/master-plan.md)
 
@@ -10,10 +10,10 @@
 
 | Area | Specification |
 | --- | --- |
-| v0.1.0 | Native foundation, complete SQLite-to-CSV pipeline, basic quality, tests and initial Streamlit console |
-| v0.2.0 | Acero processing, PostgreSQL/MySQL/ClickHouse, file sources, joins, cleaning, quality and SDK |
+| v0.1.0 | Python foundation, verified SQLite-to-CSV pipeline, SDK, CLI, basic quality, ClickHouse connector and release checks |
+| v0.2.0 | Advanced PyArrow/Polars processing, PostgreSQL/MySQL, file sources, joins, cleaning and quality |
 | v0.3.0 | Parquet/JSON, DuckDB, incremental, discovery, checkpoints, initial database destinations |
-| v0.4.0 | Expand Streamlit console, connections, explorer, pipelines, history, metadata, quality visualization |
+| v0.4.0 | Introduce Streamlit console, connections, explorer, pipelines, history, metadata, quality visualization |
 | v0.5.0 | Additional databases/warehouses, REST, S3/Azure/GCS and writes |
 | v0.6.0 | Scheduling, retries, locking, cancellation, recovery, dependencies, monitoring |
 | v0.7.0 | Public connector and transformation plugins, custom rules, contributor tooling |

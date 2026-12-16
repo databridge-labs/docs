@@ -1,6 +1,6 @@
 # Technology stack
 
-> Architecture update (2026-12-15): [ADR-011 and hybrid execution](hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+> Architecture update (2026-12-16): [ADR-012: Python-first execution](hybrid-execution.md) supersedes ADR-011. Earlier static diagrams and historical milestone descriptions may differ; the current decision and status take precedence.
 
 [Documentation home](../README.md) · [Complete master plan](../architecture/master-plan.md)
 
@@ -8,7 +8,7 @@
 
 ### 19. Languages
 
-Python 3.12 control plane and C++20 execution plane; SQL, YAML, TOML and JSON as appropriate. Reuse existing native libraries rather than implement general-purpose compute algorithms.
+Python 3.12 for control and execution; SQL, YAML, TOML and JSON as appropriate. Reuse existing native libraries rather than implement general-purpose compute algorithms.
 
 ### 20. Frameworks
 
@@ -16,13 +16,13 @@ Pydantic typed validation; Typer CLI; Streamlit native console; SQLAlchemy relat
 
 ### 21. Processing technologies
 
-Arrow C++ Compute and Acero are the target primary native backend; PyArrow provides interchange and reference operations. Polars is selective, DuckDB optional for analytical SQL, Pandas optional for compatibility.
+PyArrow is the primary execution and interchange library. Polars is selective, DuckDB optional for analytical SQL, Pandas optional for compatibility.
 
 ### 22. Native engines
 
-Python orchestrates C++ execution via planned pybind11 and Arrow C Data/Stream interfaces. Actual performance depends on workload, memory and measured overhead.
+Python calls established native-backed libraries through their public Python APIs. No custom native extension is required. Actual performance depends on workload, memory and measured overhead.
 
-![Native Processing](diagrams/native-processing.svg)
+
 
 ### 23. Technology inventory
 
@@ -30,13 +30,13 @@ Python orchestrates C++ execution via planned pybind11 and Arrow C Data/Stream i
 | --- | --- |
 | Configuration | YAML, Pydantic, PyYAML |
 | Interfaces | Typer, Streamlit |
-| Processing | Arrow C++ / Acero, PyArrow; selective Polars; optional DuckDB and Pandas |
+| Processing | PyArrow; selective Polars; optional DuckDB and Pandas |
 | Database | SQLAlchemy, SQLite metadata |
 | Files / HTTP | OpenPyXL, HTTPX |
 | Secrets | python-dotenv, optional OS keyring |
 | Scheduling / retries | APScheduler, Tenacity (proposed) |
 | Standard library | logging, importlib.metadata, pathlib, uuid |
-| Packaging | uv, Hatchling (current), uv.lock; scikit-build-core (planned native packaging) |
+| Packaging | uv, Hatchling (current), uv.lock |
 | Testing | Pytest, pytest-cov, Testcontainers |
 | Quality | Ruff, mypy, pre-commit |
 

@@ -1,6 +1,6 @@
 # Risks and project boundaries
 
-> Architecture update (2026-12-15): [ADR-011 and hybrid execution](../architecture/hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+> Architecture update (2026-12-16): [ADR-012: Python-first execution](../architecture/hybrid-execution.md) supersedes ADR-011. Earlier static diagrams and historical milestone descriptions may differ; the current decision and status take precedence.
 
 [Documentation home](../README.md) · [Complete master plan](../architecture/master-plan.md)
 

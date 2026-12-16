@@ -1,6 +1,6 @@
 # System architecture
 
-> Architecture update (2026-12-15): [ADR-011 and hybrid execution](hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+> Architecture update (2026-12-16): [ADR-012: Python-first execution](hybrid-execution.md) supersedes ADR-011. Earlier static diagrams and historical milestone descriptions may differ; the current decision and status take precedence.
 
 [Documentation home](../README.md) · [Complete master plan](../architecture/master-plan.md)
 
@@ -8,7 +8,7 @@
 
 ### 14. Architecture
 
-Modular monolith with plugin-oriented interfaces and layered responsibilities. Python package with an embedded C++20 execution layer; no microservices initially.
+Modular monolith with plugin-oriented interfaces and layered responsibilities. Python package using established columnar libraries; no microservices initially.
 
 ![System Architecture](diagrams/system-architecture.svg)
 

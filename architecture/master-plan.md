@@ -1,6 +1,10 @@
 # DataBridge — Open-Source Project Master Plan
 
-> Architecture update (2026-12-15): [ADR-011 and hybrid execution](hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+> Architecture update (2026-12-16): [ADR-012: Python-first execution](hybrid-execution.md) supersedes ADR-011. Earlier static diagrams and historical milestone descriptions may differ; the current decision and status take precedence.
+
+As of 2026-12-16, engine commit `d5b598a` passed CI ([run 49744029835](https://github.com/databridge-labs/databridge/actions/runs/49744029835)). SQLite extraction, explicit schema contracts, projection/rename, completeness checks, atomic CSV staging, source-path protection, unified runner, SDK, CLI and typed connector registry are verified. ClickHouse configuration was committed in `ff934e2`; CI was not checked for that commit. The driver, live connection and remote integration tests remain pending. No public release or production readiness claim.
+
+> Architecture update (2026-12-16): [ADR-012: Python-first execution](hybrid-execution.md) supersedes ADR-011. Earlier static diagrams and historical milestone descriptions may differ; the current decision and status take precedence.
 
 **Document v1.0 · Initial software v0.1.0 · Target v1.0.0 · 25 November 2026**
 
@@ -303,7 +307,7 @@ Proposed, not measured: lightweight CLI startup under 2 seconds; 1 million repre
 
 ### 14. Architecture
 
-Modular monolith with plugin-oriented interfaces and layered responsibilities. Python package with an embedded C++20 execution layer; no microservices initially.
+Modular monolith with plugin-oriented interfaces and layered responsibilities. Python package using established columnar libraries; no microservices initially.
 
 ![System Architecture](diagrams/system-architecture.svg)
 
@@ -331,7 +335,7 @@ Core must not import Typer or Streamlit. Interfaces separate engine from native 
 
 ### 19. Languages
 
-Python 3.12 control plane and C++20 execution plane; SQL, YAML, TOML and JSON as appropriate. Reuse existing native libraries rather than implement general-purpose compute algorithms.
+Python 3.12 for control and execution; SQL, YAML, TOML and JSON as appropriate. Reuse existing native libraries rather than implement general-purpose compute algorithms.
 
 ### 20. Frameworks
 
@@ -353,13 +357,13 @@ Python orchestrates C++ execution via planned pybind11 and Arrow C Data/Stream i
 | --- | --- |
 | Configuration | YAML, Pydantic, PyYAML |
 | Interfaces | Typer, Streamlit |
-| Processing | Arrow C++ / Acero, PyArrow; selective Polars; optional DuckDB and Pandas |
+| Processing | PyArrow; selective Polars; optional DuckDB and Pandas |
 | Database | SQLAlchemy, SQLite metadata |
 | Files / HTTP | OpenPyXL, HTTPX |
 | Secrets | python-dotenv, optional OS keyring |
 | Scheduling / retries | APScheduler, Tenacity (proposed) |
 | Standard library | logging, importlib.metadata, pathlib, uuid |
-| Packaging | uv, Hatchling (current), uv.lock; scikit-build-core (planned native packaging) |
+| Packaging | uv, Hatchling (current), uv.lock |
 | Testing | Pytest, pytest-cov, Testcontainers |
 | Quality | Ruff, mypy, pre-commit |
 
@@ -826,10 +830,10 @@ docs/connectors/, transformations/, destinations/
 
 | Area | Specification |
 | --- | --- |
-| ADR-001 | Python control plane (amended by ADR-011) |
+| ADR-001 | Python-first execution (ADR-012) |
 | ADR-002 | Modular monolith |
 | ADR-003 | Arrow interchange |
-| ADR-004 | Selective Polars backend (amended by ADR-011) |
+| ADR-004 | Selective Polars backend (ADR-012) |
 | ADR-005 | YAML |
 | ADR-006 | Plugin architecture |
 | ADR-007 | SQLite metadata |
@@ -839,7 +843,7 @@ docs/connectors/, transformations/, destinations/
 | --- | --- |
 | ADR-009 | uv |
 | ADR-010 | Secure defaults |
-| ADR-011 | Hybrid Python/C++ execution; reuse Arrow Compute and Acero |
+| ADR-011 | Historical hybrid decision; superseded by ADR-012 |
 
 <a id="part-14"></a>
 
@@ -1067,16 +1071,16 @@ Typed, documented, tested and reviewed against requirements; supported environme
 
 | Area | Specification |
 | --- | --- |
-| Language | Python 3.12 and C++20 |
+| Language | Python 3.12 |
 | Architecture | Modular monolith, plugin interfaces |
 | Processing | Batch-first ETL / selected ELT |
-| Engine | Arrow Compute / Acero; selective Polars; optional DuckDB |
+| Engine | PyArrow Compute; selective Polars; optional DuckDB |
 | Database | SQLAlchemy + native drivers |
 | Configuration | YAML + Pydantic |
 | Interfaces | Typer CLI, Streamlit console, Python SDK |
 | Metadata | SQLite |
 | Scheduling | APScheduler proposed |
-| Packaging | uv, Hatchling (current); scikit-build-core (planned) |
+| Packaging | uv, Hatchling (current) |
 | Quality | Pytest, Ruff, mypy |
 | CI/CD | GitHub Actions |
 | Deployment | Python package and Docker |
@@ -1090,7 +1094,7 @@ Typed, documented, tested and reviewed against requirements; supported environme
 
 ### 82. Official project description
 
-DataBridge is an open-source, cloud-agnostic data integration and engineering platform designed to simplify movement, transformation, validation and delivery across heterogeneous systems. Built with Python, C++20 and established columnar technologies, it provides a modular configuration-driven architecture for reliable reusable pipelines. It aims to support databases, warehouses, APIs, files and object storage through standardized connectors. It combines extraction, transformation, quality, destination management, monitoring and automation in a unified self-hosted environment. It is designed for engineers, analysts, developers and organizations seeking lightweight, transparent, vendor-independent operations. Local or self-managed deployment with CLI, SDK and graphical console. Mission: make reliable data engineering accessible, extensible and independent of proprietary infrastructure.
+DataBridge is an open-source, cloud-agnostic data integration and engineering platform designed to simplify movement, transformation, validation and delivery across heterogeneous systems. Built with Python and established columnar technologies, it provides a modular configuration-driven architecture for reliable reusable pipelines. It aims to support databases, warehouses, APIs, files and object storage through standardized connectors. It combines extraction, transformation, quality, destination management, monitoring and automation in a unified self-hosted environment. It is designed for engineers, analysts, developers and organizations seeking lightweight, transparent, vendor-independent operations. Local or self-managed deployment with CLI, SDK and graphical console. Mission: make reliable data engineering accessible, extensible and independent of proprietary infrastructure.
 
 ### 83. Decisions and outstanding items
 

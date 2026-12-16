@@ -1,6 +1,6 @@
 # Initial implementation plan
 
-> Architecture update (2026-12-15): [ADR-011 and hybrid execution](../architecture/hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+> Architecture update (2026-12-16): [ADR-012: Python-first execution](../architecture/hybrid-execution.md) supersedes ADR-011. Earlier static diagrams and historical milestone descriptions may differ; the current decision and status take precedence.
 
 [Documentation home](../README.md) · [Complete master plan](../architecture/master-plan.md)
 
@@ -8,38 +8,38 @@
 
 ### 74. Current status
 
-Verified from terminal: Fedora/Zsh, Git main, Python 3.12.16, uv, 38 directories and 22 files, core dependency imports, package import, Ruff/Pytest/mypy availability. Final pyproject verification, engine, connectors, tests and public release pending.
+As of 2026-12-16, engine commit `d5b598a` passed CI ([run 49744029835](https://github.com/databridge-labs/databridge/actions/runs/49744029835)). SQLite extraction, explicit schema contracts, projection/rename, completeness checks, atomic CSV staging, source-path protection, unified runner, SDK, CLI and typed connector registry are verified. ClickHouse configuration was committed in `ff934e2`; CI was not checked for that commit. The driver, live connection and remote integration tests remain pending. No public release or production readiness claim.
 
 ### 75. v0.1 implementation checklist
-- [ ] 01. Finalize pyproject.toml
-- [ ] 02. Configure .gitignore
+- [x] 01. Finalize pyproject.toml
+- [x] 02. Configure .gitignore
 - [ ] 03. Create .env.example
-- [ ] 04. Initialize package metadata
-- [ ] 05. Exception hierarchy
-- [ ] 06. Configuration models
-- [ ] 07. YAML loader
-- [ ] 08. Secret resolution
-- [ ] 09. Structured logging
-- [ ] 10. Arrow batch contracts
-- [ ] 11. Source connector interface
-- [ ] 12. Connector registry
-- [ ] 13. SQLite connector
-- [ ] 14. Extraction engine
+- [x] 04. Initialize package metadata
+- [x] 05. Exception hierarchy
+- [x] 06. Configuration models
+- [x] 07. YAML loader
+- [x] 08. Secret resolution
+- [x] 09. Structured logging
+- [x] 10. Arrow batch contracts
+- [x] 11. Source connector interface
+- [x] 12. Connector registry
+- [x] 13. SQLite connector
+- [x] 14. Extraction engine
 - [ ] 15. Destination interface
 - [ ] 16. Destination registry
-- [ ] 17. CSV destination
-- [ ] 18. Basic schema validation
-- [ ] 19. Pipeline orchestrator
-- [ ] 20. CLI
-- [ ] 21. First end-to-end pipeline
+- [x] 17. CSV destination
+- [x] 18. Basic schema validation
+- [x] 19. Pipeline orchestrator
+- [x] 20. CLI
+- [x] 21. First end-to-end pipeline
 - [ ] 22. PostgreSQL connector
 - [ ] 23. MySQL connector
 - [ ] 24. ClickHouse connector
 - [ ] 25. Excel destination
-- [ ] 26. Integration tests
-- [ ] 27. GitHub Actions
+- [x] 26. Integration tests
+- [x] 27. GitHub Actions
 - [ ] 28. README and docs
-- [ ] 29. Build packages
+- [x] 29. Build packages
 - [ ] 30. Release v0.1.0
 
 ### 76. First working milestone

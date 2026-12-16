@@ -72,47 +72,56 @@ execution:
 
 Retries are separate attempts; preserve failure history.
 
-### 41. CLI commands
+### 41. Verified CLI commands
 
 ```bash
-databridge --version
 databridge --help
-databridge init
+databridge version
 databridge validate pipeline.yaml
 databridge run pipeline.yaml
-databridge run pipeline.yaml --dry-run
-databridge connectors list
-databridge connections test sales_db
-databridge schema inspect sales_db
-databridge runs list
-databridge runs show RUN_ID
-databridge logs RUN_ID
-databridge schedules list
-databridge dashboard
 ```
 
-| Area | Specification |
-| --- | --- |
-| 0 | Success |
-| 1 | General error |
-| 2 | Invalid configuration or command |
-| 3 | Connection failure |
-| 4 | Extraction failure |
-| 5 | Transformation failure |
-| 6 | Validation failure |
-| 7 | Destination failure |
-| 130 | Interrupted |
+Exit codes: 0 success, 1 handled execution failure, 2 invalid configuration. Other commands, detailed stage-specific codes and dry-run remain planned.
 
-### 42. Python SDK
+### 42. Verified Python SDK
 
 ```python
-from databridge import Pipeline
-pipeline = Pipeline.from_yaml("pipeline.yaml")
-result = pipeline.run()
-print(result.status)
-print(result.rows_extracted)
-print(result.rows_loaded)
-print(result.duration_seconds)
+from databridge import Pipeline, DataBridgeError
+
+try:
+    result = Pipeline.from_yaml("pipeline.yaml").run()
+    print(result.rows_loaded)
+    print(result.duration_seconds)
+except DataBridgeError as error:
+    print(error)
 ```
 
-Illustrative public API; keep it independent of internals.
+Synchronous execution; secrets resolved at construction. No persistent run history yet.
+
+### Current SQLite configuration
+
+```yaml
+version: 1
+pipeline:
+  name: customers
+source:
+  type: sqlite
+  path: input/example.db
+  query: SELECT id, name FROM customers
+  schema:
+    id: int64
+    name: string
+transformations:
+  rename:
+    id: customer_id
+quality:
+  required_columns: [customer_id]
+destination:
+  type: csv
+  path: output/customers.csv
+  mode: error
+execution:
+  batch_size: 1000
+```
+
+Create the source database and output directory first. Paths are relative to the working directory. Explicit SQLite schema avoids ambiguous null-only batches and rejects lossy conversions. The advanced configuration above is a future design, not runnable today.

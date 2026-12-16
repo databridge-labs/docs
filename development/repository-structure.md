@@ -1,6 +1,6 @@
 # Repository architecture
 
-> Architecture update (2026-12-15): [ADR-011 and hybrid execution](../architecture/hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+> Architecture update (2026-12-16): [ADR-012: Python-first execution](../architecture/hybrid-execution.md) supersedes ADR-011. Earlier static diagrams and historical milestone descriptions may differ; the current decision and status take precedence.
 
 [Documentation home](../README.md) · [Complete master plan](../architecture/master-plan.md)
 
@@ -14,7 +14,7 @@ databridge/
     workflows/ (ci.yml, release.yml, security.yml)
     ISSUE_TEMPLATE/, PULL_REQUEST_TEMPLATE.md, dependabot.yml
   src/databridge/
-    __init__.py, __main__.py, cli.py, config.py, exceptions.py, py.typed
+    __init__.py, __main__.py, cli.py, sdk.py, config.py, exceptions.py, py.typed
     connectors/
       __init__.py, base.py, registry.py
       databases/ (sqlite.py, postgresql.py, mysql.py, clickhouse.py)
@@ -23,7 +23,7 @@ databridge/
       storage/ (s3.py, azure_blob.py, gcs.py)
       api/ (rest.py)
     engine/
-      pipeline.py, executor.py, extractor.py, transformer.py
+      runner.py, paths.py, extractor.py, transformer.py
       validator.py, loader.py, checkpoint.py, scheduler.py
     transformations/
       base.py, registry.py, filter.py, rename.py, cast.py
@@ -60,10 +60,10 @@ docs/connectors/, transformations/, destinations/
 
 | Area | Specification |
 | --- | --- |
-| ADR-001 | Python control plane (amended by ADR-011) |
+| ADR-001 | Python-first execution (ADR-012) |
 | ADR-002 | Modular monolith |
 | ADR-003 | Arrow interchange |
-| ADR-004 | Selective Polars backend (amended by ADR-011) |
+| ADR-004 | Selective Polars backend (ADR-012) |
 | ADR-005 | YAML |
 | ADR-006 | Plugin architecture |
 | ADR-007 | SQLite metadata |
@@ -73,4 +73,5 @@ docs/connectors/, transformations/, destinations/
 | --- | --- |
 | ADR-009 | uv |
 | ADR-010 | Secure defaults |
-| ADR-011 | Hybrid Python/C++ execution; reuse Arrow Compute and Acero |
+| ADR-011 | Historical hybrid decision; superseded by ADR-012 |
+| ADR-012 | Python-first execution; reuse native-backed libraries |

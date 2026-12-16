@@ -1,6 +1,6 @@
 # Final project specification
 
-> Architecture update (2026-12-15): [ADR-011 and hybrid execution](../architecture/hybrid-execution.md) governs language boundaries, backend choices and current implementation status. Earlier diagrams and milestone descriptions are illustrative where they differ.
+> Architecture update (2026-12-16): [ADR-012: Python-first execution](../architecture/hybrid-execution.md) supersedes ADR-011. Earlier static diagrams and historical milestone descriptions may differ; the current decision and status take precedence.
 
 [Documentation home](../README.md) · [Complete master plan](../architecture/master-plan.md)
 
@@ -10,16 +10,16 @@
 
 | Area | Specification |
 | --- | --- |
-| Language | Python 3.12 and C++20 |
+| Language | Python 3.12 |
 | Architecture | Modular monolith, plugin interfaces |
 | Processing | Batch-first ETL / selected ELT |
-| Engine | Arrow Compute / Acero; selective Polars; optional DuckDB |
+| Engine | PyArrow Compute; selective Polars; optional DuckDB |
 | Database | SQLAlchemy + native drivers |
 | Configuration | YAML + Pydantic |
 | Interfaces | Typer CLI, Streamlit console, Python SDK |
 | Metadata | SQLite |
 | Scheduling | APScheduler proposed |
-| Packaging | uv, Hatchling (current); scikit-build-core (planned) |
+| Packaging | uv, Hatchling (current) |
 | Quality | Pytest, Ruff, mypy |
 | CI/CD | GitHub Actions |
 | Deployment | Python package and Docker |
@@ -33,7 +33,7 @@
 
 ### 82. Official project description
 
-DataBridge is an open-source, cloud-agnostic data integration and engineering platform designed to simplify movement, transformation, validation and delivery across heterogeneous systems. Built with Python, C++20 and established columnar technologies, it provides a modular configuration-driven architecture for reliable reusable pipelines. It aims to support databases, warehouses, APIs, files and object storage through standardized connectors. It combines extraction, transformation, quality, destination management, monitoring and automation in a unified self-hosted environment. It is designed for engineers, analysts, developers and organizations seeking lightweight, transparent, vendor-independent operations. Local or self-managed deployment with CLI, SDK and graphical console. Mission: make reliable data engineering accessible, extensible and independent of proprietary infrastructure.
+DataBridge is an open-source, cloud-agnostic data integration and engineering platform designed to simplify movement, transformation, validation and delivery across heterogeneous systems. Built with Python and established columnar technologies, it provides a modular configuration-driven architecture for reliable reusable pipelines. It aims to support databases, warehouses, APIs, files and object storage through standardized connectors. It combines extraction, transformation, quality, destination management, monitoring and automation in a unified self-hosted environment. It is designed for engineers, analysts, developers and organizations seeking lightweight, transparent, vendor-independent operations. Local or self-managed deployment with CLI, SDK and graphical console. Mission: make reliable data engineering accessible, extensible and independent of proprietary infrastructure.
 
 ### 83. Decisions and outstanding items
 
