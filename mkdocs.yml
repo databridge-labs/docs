@@ -9,14 +9,14 @@ theme:
   name: material
   palette:
     - scheme: default
-      primary: black
-      accent: indigo
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - scheme: slate
-      primary: black
-      accent: indigo
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Switch to light mode
@@ -27,6 +27,8 @@ theme:
     - search.suggest
     - search.highlight
     - content.code.copy
+extra_css:
+  - stylesheets/brand.css
 plugins:
   - search
 markdown_extensions:

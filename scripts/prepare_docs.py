@@ -8,7 +8,7 @@ target = root / "site_docs"
 if target.exists():
     shutil.rmtree(target)
 target.mkdir()
-for folder in ("project", "requirements", "architecture", "development"):
+for folder in ("project", "requirements", "architecture", "development", "stylesheets"):
     shutil.copytree(root / folder, target / folder)
 shutil.copyfile(root / "README.md", target / "index.md")
 for page in target.rglob("*.md"):

@@ -1,0 +1,72 @@
+/* DataBridge official brand tokens. */
+:root {
+  --db-blue-400: #60A5FA;
+  --db-blue-500: #3B82F6;
+  --db-blue-600: #2563EB;
+  --db-blue-700: #1D4ED8;
+  --db-blue-800: #1E40AF;
+  --db-blue-900: #1E3A8A;
+  --db-background: #1C1C1C;
+  --db-surface: #232323;
+  --db-border: #2E2E2E;
+  --db-foreground: #FAFAFA;
+  --db-muted: #A1A1A1;
+  --db-white: #FFFFFF;
+}
+
+[data-md-color-scheme="default"],
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: var(--db-blue-600);
+  --md-primary-fg-color--light: var(--db-blue-500);
+  --md-primary-fg-color--dark: var(--db-blue-800);
+  --md-primary-bg-color: var(--db-white);
+  --md-primary-bg-color--light: var(--db-foreground);
+  --md-accent-fg-color: var(--db-blue-700);
+  --md-accent-fg-color--transparent: #2563EB1A;
+  --md-typeset-a-color: var(--db-blue-700);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: var(--db-background);
+  --md-default-bg-color--light: #1C1C1CB3;
+  --md-default-bg-color--lighter: #1C1C1C4D;
+  --md-default-bg-color--lightest: #1C1C1C1F;
+  --md-default-fg-color: var(--db-foreground);
+  --md-default-fg-color--light: var(--db-muted);
+  --md-default-fg-color--lighter: #A1A1A180;
+  --md-default-fg-color--lightest: var(--db-border);
+  --md-code-bg-color: var(--db-surface);
+  --md-code-fg-color: var(--db-foreground);
+  --md-typeset-color: var(--db-foreground);
+  --md-typeset-a-color: var(--db-blue-400);
+  --md-accent-fg-color: var(--db-blue-400);
+  --md-typeset-table-color: var(--db-border);
+  --md-footer-bg-color: var(--db-surface);
+  --md-footer-bg-color--dark: var(--db-background);
+  --md-footer-fg-color: var(--db-foreground);
+  --md-footer-fg-color--light: var(--db-muted);
+  --md-footer-fg-color--lighter: var(--db-muted);
+}
+
+[data-md-color-scheme="slate"] .md-search__output,
+[data-md-color-scheme="slate"] .md-typeset .admonition,
+[data-md-color-scheme="slate"] .md-typeset details {
+  background-color: var(--db-surface);
+}
+
+.md-typeset .md-button--primary {
+  background-color: var(--db-blue-600);
+  border-color: var(--db-blue-600);
+  color: var(--db-white);
+}
+
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus {
+  background-color: var(--db-blue-700);
+  border-color: var(--db-blue-700);
+  color: var(--db-white);
+}
+
+[data-md-color-scheme="slate"] .md-typeset a:not(.md-button):hover {
+  color: var(--db-blue-500);
+}
