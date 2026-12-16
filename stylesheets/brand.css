@@ -70,3 +70,28 @@
 [data-md-color-scheme="slate"] .md-typeset a:not(.md-button):hover {
   color: var(--db-blue-500);
 }
+
+/* Documentation shell and responsive landing page. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #FFFFFF;
+  --md-primary-bg-color: #171717;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #1C1C1C;
+  --md-primary-bg-color: #FAFAFA;
+}
+.md-header { box-shadow: none; border-bottom: 1px solid var(--md-default-fg-color--lightest); }
+.md-header__title { font-weight: 600; }
+.md-search__form { background: var(--md-code-bg-color); border: 1px solid var(--md-default-fg-color--lightest); border-radius: 8px; }
+.md-search__input { color: var(--md-default-fg-color); }
+.md-grid { max-width: 80rem; }
+.md-typeset h1 { color: var(--md-default-fg-color); font-weight: 700; letter-spacing: -.035em; }
+.md-typeset h2 { font-weight: 600; letter-spacing: -.02em; }
+.md-nav__link--active { font-weight: 600; }
+.md-typeset .db-intro { font-size: .9rem; max-width: 42rem; color: var(--md-default-fg-color--light); }
+.md-typeset .db-doc-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; margin: 1.2rem 0 2rem; }
+.md-typeset .db-doc-grid a { display: block; padding: 1.1rem; border: 1px solid var(--md-default-fg-color--lightest); border-radius: 10px; color: var(--md-default-fg-color); text-decoration: none; }
+.md-typeset .db-doc-grid a:hover, .md-typeset .db-doc-grid a:focus-visible { border-color: var(--db-blue-500); background: var(--md-code-bg-color); }
+.md-typeset .db-doc-grid strong { display: block; font-size: .9rem; margin-bottom: .35rem; color: var(--md-typeset-a-color); }
+.md-typeset .db-doc-grid span { display: block; font-size: .72rem; color: var(--md-default-fg-color--light); }
+@media screen and (max-width: 600px) { .md-typeset .db-doc-grid { grid-template-columns: 1fr; } }
