@@ -3,6 +3,8 @@ site_description: Open-source DataBridge project documentation
 site_url: https://databridge-labs.github.io/docs/
 repo_url: https://github.com/databridge-labs/docs
 repo_name: databridge-labs/docs
+edit_uri: edit/main/
+
 docs_dir: site_docs
 site_dir: site
 theme:
@@ -21,7 +23,11 @@ theme:
         icon: material/weather-sunny
         name: Switch to light mode
   features:
-    - navigation.sections
+    - navigation.indexes
+    - navigation.path
+    - navigation.footer
+    - content.action.edit
+    - search.share
     - navigation.top
     - navigation.tracking
     - search.suggest
@@ -29,6 +35,8 @@ theme:
     - content.code.copy
 extra_css:
   - stylesheets/brand.css
+extra:
+  homepage: https://databridge.xanmoy.com/
 plugins:
   - search
 markdown_extensions:
