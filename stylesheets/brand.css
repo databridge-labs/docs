@@ -95,3 +95,39 @@
 .md-typeset .db-doc-grid strong { display: block; font-size: .9rem; margin-bottom: .35rem; color: var(--md-typeset-a-color); }
 .md-typeset .db-doc-grid span { display: block; font-size: .72rem; color: var(--md-default-fg-color--light); }
 @media screen and (max-width: 600px) { .md-typeset .db-doc-grid { grid-template-columns: 1fr; } }
+
+/* Developer portal: restrained two-tier navigation and readable articles. */
+[data-md-color-scheme="default"] { --db-line: #e5e7eb; --db-panel: #f8fafc; }
+[data-md-color-scheme="slate"] { --db-line: #363636; --db-panel: #232323; }
+.md-header, .md-tabs { background: var(--md-default-bg-color); color: var(--md-default-fg-color); }
+.md-header { border-bottom: 1px solid var(--db-line); }
+.md-header__inner { min-height: 3.2rem; }
+.md-header__button.md-logo { color: var(--db-blue-500); }
+.md-tabs { border-bottom: 1px solid var(--db-line); }
+.md-tabs__link { font-size: .72rem; font-weight: 500; opacity: .85; }
+.md-tabs__item--active { border-bottom: 2px solid var(--db-blue-500); }
+.md-tabs__item--active .md-tabs__link { color: var(--md-typeset-a-color); opacity: 1; }
+.md-search__form { background: var(--db-panel); border-color: var(--db-line); }
+.md-search__input::placeholder { color: var(--md-default-fg-color--light); }
+.md-main__inner { margin-top: 1.6rem; }
+.md-typeset { font-size: .8rem; line-height: 1.75; }
+.md-typeset h1 { font-size: 1.85rem; line-height: 1.2; }
+.md-typeset h2 { font-size: 1.3rem; }
+.md-typeset h3 { font-size: 1rem; font-weight: 600; }
+.md-nav { font-size: .7rem; }
+.md-nav__link { padding: .22rem .4rem; border-radius: 5px; }
+.md-nav__link--active { background: #2563eb12; }
+.md-typeset pre > code { border: 1px solid var(--db-line); border-radius: 8px; }
+.md-typeset .db-doc-grid { gap: 1rem; }
+.md-typeset .db-doc-grid a { min-height: 6rem; border-color: var(--db-line); padding: 1.25rem; }
+.md-typeset .db-doc-grid strong { font-size: 1rem; }
+.md-typeset .db-doc-grid span { font-size: .78rem; }
+.md-typeset .db-doc-grid .db-card-icon { color: var(--md-typeset-a-color); font-size: 1.3rem; line-height: 1; margin-bottom: .65rem; }
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary { border-right: 1px solid var(--db-line); }
+  .md-sidebar--secondary .md-sidebar__scrollwrap { border-left: 1px solid var(--db-line); padding-left: .65rem; }
+  .md-content__inner { margin: 0 2rem 2rem; }
+}
+@media screen and (max-width: 76.234em) {
+  .md-nav--primary .md-nav__title { background: var(--md-default-bg-color); color: var(--md-default-fg-color); }
+}
